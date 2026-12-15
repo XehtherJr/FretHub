@@ -785,7 +785,7 @@ describe('application routing and rendering', () => {
     fireEvent.click(screen.getByRole('button', { name: /Open global search/ }));
     const input = screen.getByRole('dialog').querySelector('input')!;
     fireEvent.change(input, { target: { value: 'G7' } });
-    const results = screen.getAllByRole('button', { name: /G7/ });
+    const results = screen.getAllByRole('option', { name: /G7/ });
     expect(results.length).toBeGreaterThan(0);
     fireEvent.click(results[0]);
     return expect(screen.findByRole('heading', { level: 1 })).resolves.toHaveTextContent('G7');

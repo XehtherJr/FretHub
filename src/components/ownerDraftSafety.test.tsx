@@ -50,6 +50,9 @@ describe('draft ownership', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save progression' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Save progression' })).getByRole('button', { name: 'Save progression' }));
     await waitFor(() => expect(getProgressions()).toHaveLength(1));
+    // The "Save changes" label commits only after the persistence promise
+    // resolves; waiting on storage alone can observe the pre-commit UI.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument());
   });
 
   it('allows the first account to adopt an unsaved guest draft', async () => {
@@ -76,6 +79,9 @@ describe('draft ownership', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save progression' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Save progression' })).getByRole('button', { name: 'Save progression' }));
     await waitFor(() => expect(getProgressions()).toHaveLength(1));
+    // The "Save changes" label commits only after the persistence promise
+    // resolves; waiting on storage alone can observe the pre-commit UI.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument());
     await act(async () => { expect(await switchLibraryOwner('bob')).toBe(true); });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Save progression' })).getByRole('button', { name: 'Save progression' }));
