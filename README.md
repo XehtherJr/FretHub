@@ -1,8 +1,8 @@
 # FretHub
 
-A local-first guitar reference and learning workspace: an interactive fretboard, a calculated chord
-encyclopedia, scales, progressions, hands-on theory, and practical tools. **No account is required**
-to browse, play sounds, practise, or save a library on the current device.
+A local-first guitar reference and learning workspace, Includes an interactive fretboard, chord encyclopedia,
+scales, progressions, hands-on theory, and practical tools. **No account is required** to browse, play sounds,
+practise, or save a library on the current device.
 
 ## What is included
 
@@ -25,9 +25,9 @@ Use Node.js **22.12 or later** (Node 22 LTS is recommended; `.nvmrc` is provided
 ```bash
 npm ci
 npm run dev        # http://127.0.0.1:5173
-npm test           # unit and interaction tests
-npm run typecheck  # strict TypeScript check
-npm run build      # production output in dist/
+npm test
+npm run typecheck  # TypeScript check
+npm run build
 npm run preview    # serve the production build at http://127.0.0.1:4173
 ```
 
@@ -69,36 +69,6 @@ The static app works without any environment variables. The tuner and timing coa
 secure context (HTTPS or localhost), Web Audio and a microphone permission grant. They process
 microphone audio in the browser; no recording or microphone audio is uploaded. The timing coach
 works best with headphones, one clear attack per beat, and calibration for device latency.
-
-### Custom progressions
-
-Open **Build a progression** on the fretboard. Select notes directly, or type a chord (for example
-`Am7` or `Bbmaj7/D`) or choose its root and type, then show a suggested voicing on the neck. Add it
-beside the arpeggiate button and repeat in any order. A recognized chord name must be shown first,
-unless you explicitly use it as a label for your current frets. You can edit the selected shape,
-reorder or remove chords, choose how many quarter-note beats each lasts, change tempo, and loop
-playback. **Save progression** opens a dialog for the name and difficulty. The workbench displays the
-bass-side string at the top; the selection arpeggio has slow, medium and fast speeds.
-
-Under **Picking & strumming**, choose one downstrum per chord (the default for older saves), a
-low-to-high arpeggio, or a custom pattern. Pick the number of equal steps per quarter-note beat.
-The same pattern repeats within each chord and restarts at the next chord. A four-beat chord at one
-step per beat plays only its first four steps: increase the chord's beats or select more steps per
-beat if the pattern needs more room. The editor warns when steps won't fit or a selected string is
-muted. New custom patterns start empty. Enter string numbers or open tuning names, with spaces or
-dashes between steps: `A-D-G-B-G-G+E4` (or `5 4 3 2 3 3+1` in standard tuning) ends by picking G
-and high E at the same time. Use `down`, `up` and `rest` for strums and rests; a rest stops ringing
-notes. String names refer to the tuning before the capo; include the octave or use a number when a
-name is ambiguous. **Build steps with buttons** offers the same controls without typing: selected
-strings do not become part of the pattern until **Add picked step** is pressed. Patterns are limited
-to 64 steps.
-
-A saved progression retains its pattern, exact frets and muted/open strings, tuning and capo, not just chord
-names. Load it from the builder or Library; loading restores its instrument setup. Every progression
-has a beginner, novice, intermediate or advanced label. Automatic labels are **rough estimates**
-based on span, likely fingering, position changes, chord duration and tempo; they do not judge
-musical difficulty or picking-pattern coordination. Choose a label manually if it fits better. Suggested voicings and automatic
-grades are heuristics and do not guarantee that a shape is comfortable for every player.
 
 ### Optional cross-device library sync
 
@@ -243,8 +213,8 @@ The acoustic guitar samples were recorded by **Jeff Learman** on a 2017 Martin H
 the [Discord SFZ General MIDI Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank).
 The source instrument declares them **CC0**. The unchanged WAVs and details are in
 [`public/audio/guitar/README.md`](public/audio/guitar/README.md). FretHub adjusts playback rate to
-correct each recording's measured pitch and transpose neighboring notes. The sound is sampled, not
-a claim to reproduce every guitar articulation. Samples are served from the app's own host.
+correct each recording's measured pitch and transpose neighboring notes. The sound is sampled; samples
+are served from the app's own host.
 
 ## Deployment and constraints
 
