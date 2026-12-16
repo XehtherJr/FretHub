@@ -19,25 +19,23 @@ interface ResultRow {
   kind: 'Chord' | 'Scale' | 'Lesson' | 'Tool';
 }
 
+const RESULTS_ID = 'search-results';
+const resultDomId = (row: ResultRow) => `search-result-${row.id}`;
+
 let encyclopediaCache: BuiltChord[] | null = null;
 function encyclopedia(): BuiltChord[] {
   if (!encyclopediaCache) encyclopediaCache = buildEncyclopedia();
   return encyclopediaCache;
 }
 
+/** Combobox-style palette: focus stays in the query field, the highlighted row is announced through aria-activedescendant. */
 export default function SearchModal({ open, onClose }: SearchModalProps) {
   const [query, setQuery] = useState('');
   const [focus, setFocus] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (open) {
-      setQuery('');
-      setFocus(0);
-      window.setTimeout(() => inputRef.current?.focus(), 30);
-    }
-  }, [open]);
 
   const results = useMemo<ResultRow[]>(() => {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -126,7 +124,26 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
     return rows.slice(0, 24);
   }, [query]);
 
-  useEffect(() => setFocus(0), [query]);
+  // Keep the highlighted index inside the current result set so aria-activedescendant
+  // never points at a row that is no longer rendered.
+  useEffect(() => {
+    setFocus((current) => (current > results.length - 1 ? Math.max(results.length - 1, 0) : current));
+  }, [results.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    // Remember what opened the palette so closing can hand focus back.
+    restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setQuery('');
+    setFocus(0);
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 30);
+    return () => {
+      window.clearTimeout(timer);
+      const target = restoreFocusRef.current;
+      restoreFocusRef.current = null;
+      if (target && document.contains(target)) target.focus();
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -148,19 +165,57 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
     if (e.key === 'Enter' && results[focus]) go(results[focus]);
   };
 
+  const trapFocus = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Tab' || !containerRef.current) return;
+    const focusable = [...containerRef.current.querySelectorAll<HTMLElement>('input, button, [href], [tabindex]:not([tabindex="-1"])')]
+      .filter((element) => !element.hasAttribute('disabled'));
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (!containerRef.current.contains(active)) {
+      event.preventDefault();
+      first.focus();
+    } else if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Global search">
+    <div
+      ref={containerRef}
+      className="modal-backdrop"
+      onClick={onClose}
+      onKeyDown={trapFocus}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Global search"
+    >
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <input
           ref={inputRef}
           type="search"
+          role="combobox"
+          aria-label="Search the encyclopedia"
+          aria-autocomplete="list"
+          aria-expanded={results.length > 0}
+          aria-controls={RESULTS_ID}
+          aria-activedescendant={results[focus] ? resultDomId(results[focus]) : undefined}
           placeholder="Search chords (Cmaj7, G7b9), notes (C E G), formulas (1 b3 5), scales, lessons…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          aria-label="Search the encyclopedia"
         />
-        <div className="modal-results">
+        <div
+          className="modal-results"
+          id={RESULTS_ID}
+          role={results.length > 0 ? 'listbox' : undefined}
+          aria-label="Search results"
+        >
           {results.length === 0 && (
             <p className="muted small" style={{ padding: '1rem' }}>
               No matches. Try a chord symbol (<code>Cm7</code>), a note set (<code>G B D F</code>),
@@ -170,7 +225,10 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
           {results.map((row, i) => (
             <button
               key={row.id}
+              id={resultDomId(row)}
               type="button"
+              role={results.length > 0 ? 'option' : undefined}
+              aria-selected={results.length > 0 ? i === focus : undefined}
               className={`search-result ${i === focus ? 'focused' : ''}`}
               onMouseEnter={() => setFocus(i)}
               onClick={() => go(row)}

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { applyLibrarySnapshot, deleteProgression, emptySnapshot, getCompletedLessons, getFavorites, getLibrarySnapshot, getNote, getNotes, getProgressions, markLessonComplete, mergeLibrarySnapshots, normalizeSnapshot, resetLibraryTabForTests, saveNote, saveProgression, switchLibraryOwner, toggleFavorite, type LibrarySnapshot } from './storage';
+import { applyLibrarySnapshot, deleteProgression, emptySnapshot, getCompletedLessons, getFavorites, getLibrarySnapshot, getNote, getNotes, getProgressions, getTabLibraryOwner, markLessonComplete, mergeLibrarySnapshots, normalizeSnapshot, resetLibraryTabForTests, saveNote, saveProgression, switchLibraryOwner, toggleFavorite, type LibrarySnapshot } from './storage';
 import type { SavedProgression } from './userProgressions';
 import { syncLibrary } from '@/lib/cloudLibrary';
 
@@ -118,6 +118,21 @@ describe('local-first library', () => {
     expect(await switchLibraryOwner('bob')).toBe(true);
     expect(getFavorites()).toEqual(['G|major']);
   });
+  it('binds a tab to the owner it reads and blocks reads while a switch is in flight', async () => {
+    // A read binds the tab; the binding is what keeps a later switch from
+    // exposing the previous account's rows.
+    expect(getTabLibraryOwner()).toBe('');
+    await toggleFavorite('C|major');
+    const switching = switchLibraryOwner('alice');
+    // The transition counter rises synchronously, so nothing can be read mid-switch.
+    expect(getTabLibraryOwner()).toBeNull();
+    expect(getFavorites()).toEqual([]);
+    expect(getCompletedLessons()).toEqual([]);
+    expect(await switching).toBe(true);
+    expect(getTabLibraryOwner()).toBe('alice');
+    expect(getFavorites()).toEqual(['C|major']);
+  });
+
   it('refuses an account switch if the previous local library cannot be backed up', async () => {
     await toggleFavorite('C|major');
     expect(await switchLibraryOwner('alice')).toBe(true);

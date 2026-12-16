@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  diatonicTriads, diatonicSevenths, buildProgression,
+  diatonicTriads, diatonicSevenths, buildProgression, resolveNumeral,
   PROGRESSION_TEMPLATES, ProgressionChord,
 } from '@core/progressions';
 import { buildChord } from '@core/chords';
@@ -30,33 +30,30 @@ export default function ProgressionsPage() {
   const template = PROGRESSION_TEMPLATES.find((t) => t.id === templateId) ?? PROGRESSION_TEMPLATES[0];
   const progression = useMemo(() => buildProgression(root, template), [root, template]);
 
-  const customChords: ProgressionChord[] = useMemo(() => {
-    return custom.map((numeral) => {
-      const useSeventh = numeral.includes('7');
-      const table = useSeventh ? sevenths : triads;
-      const degree = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'].indexOf(
-        numeral.toLowerCase().replace(/[^iv]/g, ''),
-      );
-      const entry = table[degree];
-      return { roman: numeral, chordTypeId: entry.chordTypeId, rootPc: entry.rootPc, rootName: entry.rootName };
-    });
-  }, [custom, triads, sevenths]);
+  // The picker only emits diatonic numerals, so resolving through the shared
+  // helper keeps this page's chords identical to buildProgression's output.
+  const customChords: ProgressionChord[] = useMemo(
+    () => custom.map((numeral) => resolveNumeral(numeral, triads, sevenths)),
+    [custom, triads, sevenths],
+  );
 
-  // Schedule one chord per bar on the shared audio clock, strumming each voicing.
-  const playSequence = async (chords: ProgressionChord[]) => {
+  // Schedule the whole progression against the audio clock up front. Waiting on
+  // wall-clock timers between chords would drift the samples whenever the tab
+  // is throttled, so every `when` is derived from audio.currentTime.
+  const playSequence = (chords: ProgressionChord[]) => {
     if (!isAudioSupported()) return;
     const audio = getAudioContext();
-    for (const pc of chords) {
+    const start = audio.currentTime + 0.02;
+    const chordSeconds = 2.9;
+    chords.forEach((pc, chordIndex) => {
       const chord = buildChord(pc.rootName, pc.chordTypeId);
       const [voicing] = generateVoicings(chord.pitchClasses, tuning, chord.rootPc, { requiredBass: chord.rootPc, maxResults: 1 });
-      if (voicing) {
-        const when = audio.currentTime + 0.02;
-        voicing.midi.filter((m): m is number => m !== null).forEach((midi, i) => {
-          playMidi(midi, { when: when + i * 0.035, duration: 1.8 });
-        });
-      }
-      await new Promise((r) => setTimeout(r, 1100));
-    }
+      if (!voicing) return;
+      const chordStart = start + chordIndex * chordSeconds;
+      voicing.midi.filter((m): m is number => m !== null).forEach((midi, i) => {
+        playMidi(midi, { when: chordStart + i * 0.035, duration: 1.8 });
+      });
+    });
   };
 
   return (
